@@ -1,0 +1,20 @@
+name: "Load Environment Variables"
+description: "Loads and merges environment variables"
+outputs:
+  env-json:
+    description: "JSON object containing all environment variables"
+    value: ${{ steps.load-env.outputs.env-json }}
+runs:
+  using: "composite"
+  steps:
+    - name: Load environment variables
+      id: load-env
+      shell: bash
+      run: |
+        echo "Loading environment configuration..."
+        if [[ -f ".github/.env.base" ]]; then
+          JSON=$(grep -v '^#' .github/.env.base | grep -v '^$' | sed 's/#.*$//' | sed 's/[[:space:]]*$//' | jq -Rs 'split("\n") | map(select(length > 0) | split("=") | select(length == 2) | {(.[0]): .[1]}) | add // {}' | jq -c .)
+        else
+          JSON='{}'
+        fi
+        echo "env-json=$JSON" >> "$GITHUB_OUTPUT"
